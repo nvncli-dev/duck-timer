@@ -4,6 +4,6 @@ target/
 __pycache__/
 
 # Local sessions and exports
-native-v2.json
+native-v*.json
 native.lock
 duck-timer-*.csv

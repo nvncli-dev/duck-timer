@@ -122,7 +122,7 @@ fn session_csv() {
         db.csv()
             .ends_with("\"1.002\",\"+2\",\"3.002\",\"1) U\n2) B\"")
     );
-    db.session = "test".into();
+    db.active_mut().selected = "test".into();
     assert!(db.indices().is_empty());
 }
 
@@ -132,24 +132,26 @@ fn deleting_sessions_preserves_other_events_and_keeps_a_selection() {
     db.add(1000, Penalty::Ok, "R".into());
     db.event = "222".into();
     db.add(2000, Penalty::Ok, "U".into());
-    db.sessions.push(Session {
+    db.active_mut().sessions.push(Session {
         id: "second".into(),
         name: "Other".into(),
     });
-    db.session = "second".into();
+    db.active_mut().selected = "second".into();
     db.add(3000, Penalty::Ok, "B".into());
     db.delete_session(0);
-    assert_eq!(db.session, "second");
-    assert_eq!(db.solves.len(), 1);
-    assert_eq!(db.solves[0].ms, 3000);
-    db.sessions.push(Session {
+    assert_eq!(db.active().selected, "second");
+    assert_eq!(db.solves.len(), 2);
+    assert_eq!(db.solves[1].ms, 3000);
+    db.active_mut().sessions.push(Session {
         id: "third".into(),
         name: "Third".into(),
     });
     db.delete_session(0);
-    assert_eq!(db.session, "third");
+    assert_eq!(db.active().selected, "third");
     db.delete_session(0);
-    assert_eq!(db.sessions.len(), 1);
-    assert_eq!(db.session, db.sessions[0].id);
-    assert!(db.solves.is_empty());
+    assert_eq!(db.active().sessions.len(), 1);
+    assert_eq!(db.active().selected, db.active().sessions[0].id);
+    assert!(db.indices().is_empty());
+    db.event = "333".into();
+    assert_eq!(db.indices(), [0]);
 }

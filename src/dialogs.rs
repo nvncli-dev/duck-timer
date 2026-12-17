@@ -65,7 +65,7 @@ impl App {
         let c = self.palette;
         let (heading, wide) = match dialog {
             Dialog::Events => ("Choose event".to_owned(), true),
-            Dialog::Sessions => ("Sessions".into(), false),
+            Dialog::Sessions => (format!("{} sessions", self.db.event().name), false),
             Dialog::RenameSession(_) => ("Rename session".into(), false),
             Dialog::DeleteSession(_) => ("Delete session?".into(), false),
             Dialog::Import => ("Import CSV".into(), false),
@@ -249,12 +249,12 @@ impl App {
         ScrollArea::vertical()
             .max_height(ctx.screen_rect().height() * 0.38)
             .show(ui, |ui| {
-                for (index, s) in self.db.sessions.iter().enumerate() {
+                for (index, s) in self.db.active().sessions.iter().enumerate() {
                     let area = row(ui, 46.);
                     let mut name = area;
                     name.max.x -= 94.;
                     let resp = action(ui, name, &s.id, true);
-                    let on = s.id == self.db.session;
+                    let on = s.id == self.db.active().selected;
                     ui.painter().rect_filled(
                         name,
                         15,
@@ -310,7 +310,7 @@ impl App {
         let enter = input(
             ui,
             &mut self.text,
-            &format!("Session {}", self.db.sessions.len() + 1),
+            &format!("Session {}", self.db.active().sessions.len() + 1),
             &mut self.request_focus,
             36,
         );
@@ -318,14 +318,14 @@ impl App {
         let valid = !self.text.trim().is_empty();
         if action_button(ui, area, "Create session", c, valid, true) || (enter && valid) {
             let id = id();
-            self.db.sessions.push(Session {
+            self.db.active_mut().sessions.push(Session {
                 id: id.clone(),
                 name: self.text.trim().to_owned(),
             });
             select = Some(id)
         }
         if let Some(id) = select {
-            self.db.session = id;
+            self.db.active_mut().selected = id;
             self.refresh();
             self.last_result = false;
             self.limit = 100;
@@ -368,26 +368,27 @@ impl App {
             true,
         ) || (enter && valid)
         {
-            self.db.sessions[index].name = self.text.trim().to_owned();
+            self.db.active_mut().sessions[index].name = self.text.trim().to_owned();
             self.dirty = true;
             self.session_back();
         }
     }
 
     fn confirm_session_delete(&mut self, ui: &mut Ui, index: usize) {
-        let session = &self.db.sessions[index];
+        let session = &self.db.active().sessions[index];
         let count = self
             .db
             .solves
             .iter()
-            .filter(|s| s.session == session.id)
+            .filter(|s| s.event == self.db.event && s.session == session.id)
             .count();
         ui.label(format!(
-            "Permanently delete “{}” and all its solves across every event? This cannot be undone.",
-            session.name
+            "Permanently delete “{}” and its {} solves? This cannot be undone.",
+            session.name,
+            self.db.event().name
         ));
         ui.label(RichText::new(format!("Solves to delete: {count}")).color(self.palette.warn));
-        if self.db.sessions.len() == 1 {
+        if self.db.active().sessions.len() == 1 {
             ui.label("A new empty session will be created.");
         }
         let line = row(ui, 44.);
@@ -436,25 +437,20 @@ impl App {
 
     fn import_preview(&mut self, ui: &mut Ui, ctx: &Context) {
         let batch = self.pending_import.as_ref().unwrap();
-        let session = self
-            .db
-            .sessions
-            .iter()
-            .find(|s| s.id == self.db.session)
-            .unwrap();
-        ui.label(format!("Destination: {}", session.name));
+        ui.label("Destination sessions");
         let count = batch.solves.len();
         if batch.duplicates > 0 {
-            ui.label(format!(
-                "Already in this session: {} (skipped)",
-                batch.duplicates
-            ));
+            ui.label(format!("Already saved: {} (skipped)", batch.duplicates));
         }
         ScrollArea::vertical().max_height(190.).show(ui, |ui| {
             for event in EVENTS {
                 let n = batch.solves.iter().filter(|s| s.event == event.id).count();
                 if n > 0 {
-                    ui.label(format!("{}  ·  {n}", event.name));
+                    ui.label(format!(
+                        "{}  →  {}  ·  {n}",
+                        event.name,
+                        self.db.by_event[event.id].current().name
+                    ));
                 }
             }
         });
@@ -479,14 +475,16 @@ impl App {
             if !batch.solves.iter().any(|s| s.event == updated.event) {
                 updated.event = batch.solves[0].event.clone();
             }
-            let (mut current, others): (Vec<_>, Vec<_>) = updated
+            let events: std::collections::HashSet<_> =
+                batch.solves.iter().map(|s| s.event.as_str()).collect();
+            let (mut merged, others): (Vec<_>, Vec<_>) = updated
                 .solves
                 .into_iter()
-                .partition(|s| s.session == updated.session);
-            current.extend_from_slice(&batch.solves);
-            current.sort_by_key(|s| s.date);
+                .partition(|s| events.contains(s.event.as_str()) && self.db.is_selected(s));
+            merged.extend_from_slice(&batch.solves);
+            merged.sort_by_key(|s| s.date);
             updated.solves = others;
-            updated.solves.append(&mut current);
+            updated.solves.append(&mut merged);
             if self.save_batch(updated, ctx) {
                 self.notify(format!("Imported {count}"));
                 self.dialog = None;

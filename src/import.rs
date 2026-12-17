@@ -73,7 +73,7 @@ fn parse_csv(text: &str, db: &Data) -> Result<Import, String> {
     let penalty = column("Penalty");
     let scramble = column("Scramble");
     let mut existing = HashMap::new();
-    for s in db.solves.iter().filter(|s| s.session == db.session) {
+    for s in db.solves.iter().filter(|s| db.is_selected(s)) {
         let key = (s.date, s.event.clone(), s.ms, s.penalty, s.scramble.clone());
         *existing.entry(key).or_insert(0usize) += 1;
     }
@@ -118,7 +118,7 @@ fn parse_csv(text: &str, db: &Data) -> Result<Import, String> {
         import.solves.push(Solve {
             id: id(),
             date,
-            session: db.session.clone(),
+            session: db.by_event[event_id].selected.clone(),
             event: event_id.into(),
             ms,
             penalty,
@@ -149,7 +149,7 @@ mod tests {
         let again = parse_csv(&csv, &target).unwrap();
         assert_eq!(again.duplicates, 4);
         assert!(again.solves.is_empty());
-        target.session = "other".into();
+        target.active_mut().selected = "other".into();
         assert_eq!(parse_csv(&csv, &target).unwrap().solves.len(), 4);
     }
     #[test]
@@ -174,4 +174,22 @@ mod tests {
             assert!(parse_csv(bad, &db).is_err());
         }
     }
+}
+
+#[test]
+fn mixed_csv_uses_each_events_selection() {
+    let mut db = Data::default();
+    db.event = "222".into();
+    db.active_mut().sessions.push(Session {
+        id: "two".into(),
+        name: "Sprint".into(),
+    });
+    db.active_mut().selected = "two".into();
+    db.event = "333".into();
+    let text = "Time,Event,Date\n12,333,2026-01-01T10:00:00Z\n4,222,2026-01-01T11:00:00Z";
+    let batch = parse_csv(text, &db).unwrap();
+    assert_eq!(batch.solves[0].session, "main");
+    assert_eq!(batch.solves[1].session, "two");
+    db.solves = batch.solves;
+    assert_eq!(parse_csv(text, &db).unwrap().duplicates, 2);
 }

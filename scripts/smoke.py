@@ -28,7 +28,7 @@ def wait_window():
     raise RuntimeError("Duck Timer did not open")
 
 def state():
-    return json.loads((root / "native-v2.json").read_text())
+    return json.loads((root / "native-v3.json").read_text())
 
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)

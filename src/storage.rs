@@ -20,14 +20,37 @@ pub struct Store {
 }
 
 fn valid(db: Data) -> io::Result<Data> {
-    if !db.sessions.iter().any(|s| s.id == db.session)
-        || !(2..=3).contains(&db.digits)
+    if !EVENTS.iter().all(|e| {
+        db.by_event
+            .get(e.id)
+            .is_some_and(|list| list.sessions.iter().any(|s| s.id == list.selected))
+    }) || db.solves.iter().any(|s| {
+        !db.by_event
+            .get(&s.event)
+            .is_some_and(|list| list.sessions.iter().any(|session| session.id == s.session))
+    }) || !(2..=3).contains(&db.digits)
         || !(2..=100).contains(&db.count)
         || !EVENTS.iter().any(|e| e.id == db.event)
     {
         return Err(io::Error::other("Invalid saved Duck Timer settings"));
     }
     Ok(db)
+}
+
+// Read shared sessions from Duck Timer 1.0 and Electron profiles.
+fn read_profile(mut value: serde_json::Value) -> io::Result<Data> {
+    if value.get("by_event").is_some() {
+        return valid(serde_json::from_value(value)?);
+    }
+    let selected: String = serde_json::from_value(value["session"].take())?;
+    let sessions: Vec<Session> = serde_json::from_value(value["sessions"].take())?;
+    if !sessions.iter().any(|s| s.id == selected) {
+        return Err(io::Error::other("Missing selected session"));
+    }
+    value["by_event"] = serde_json::json!({});
+    let mut db: Data = serde_json::from_value(value)?;
+    db.split_sessions(sessions, &selected);
+    valid(db)
 }
 
 // Chromium's local storage encodes strings as Latin-1 (1) or UTF-16LE (0).
@@ -43,7 +66,7 @@ fn decode(raw: &[u8]) -> io::Result<Data> {
         }
         _ => return Err(io::Error::other("Unknown local storage encoding")),
     };
-    valid(serde_json::from_str(&json)?)
+    read_profile(serde_json::from_str(&json)?)
 }
 const LEGACY_KEY: &[u8] = b"_file://\x00\x01duck-timer.v1";
 fn import(path: &Path) -> io::Result<Option<Data>> {
@@ -90,11 +113,16 @@ impl Store {
         fs::remove_file(self.root.join("activate")).is_ok()
     }
     pub fn load(&self) -> io::Result<(Data, bool)> {
-        let path = self.root.join("native-v2.json");
+        let path = self.root.join("native-v3.json");
         if path.try_exists()? {
             return Ok((valid(serde_json::from_reader(File::open(path)?)?)?, false));
         }
-        let previous = import(&self.root.join("Local Storage/leveldb"))?;
+        let legacy = self.root.join("native-v2.json");
+        let previous = if legacy.try_exists()? {
+            Some(read_profile(serde_json::from_reader(File::open(legacy)?)?)?)
+        } else {
+            import(&self.root.join("Local Storage/leveldb"))?
+        };
         let imported = previous.is_some();
         let data = previous.unwrap_or_default();
         self.save(&data)?;
@@ -104,7 +132,7 @@ impl Store {
         let mut f = NamedTempFile::new_in(&self.root)?;
         f.write_all(&serde_json::to_vec(db)?)?;
         f.as_file().sync_all()?;
-        f.persist(self.root.join("native-v2.json"))?;
+        f.persist(self.root.join("native-v3.json"))?;
         Ok(())
     }
 }
@@ -139,7 +167,7 @@ fn import_unicode_and_persist() {
     let dir = temp.path().join("Local Storage/leveldb");
     fs::create_dir_all(&dir).unwrap();
     let mut db = Data::default();
-    db.sessions[0].name = "Łódź 🦆".into();
+    db.active_mut().sessions[0].name = "Łódź 🦆".into();
     db.add(12345, Penalty::Plus, "B2 U2".into());
     let json = serde_json::to_string(&db).unwrap();
     let data: Vec<_> = std::iter::once(0)
@@ -153,7 +181,7 @@ fn import_unicode_and_persist() {
     let store = Store::open(temp.path().to_owned()).unwrap().unwrap();
     let (mut d, imported) = store.load().unwrap();
     assert!(imported);
-    assert_eq!(d.sessions[0].name, "Łódź 🦆");
+    assert_eq!(d.active().sessions[0].name, "Łódź 🦆");
     assert_eq!(d.solves[0].value(), 14345);
     d.solves.clear();
     store.save(&d).unwrap();
@@ -161,4 +189,39 @@ fn import_unicode_and_persist() {
     assert_eq!(import(&dir).unwrap().unwrap().solves.len(), 1);
     assert!(Store::open(temp.path().to_owned()).unwrap().is_none());
     assert!(store.activate());
+}
+
+#[test]
+fn migrate_shared_sessions_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = Data::default();
+    db.add(1234, Penalty::Plus, "U".into());
+    db.event = "222".into();
+    db.add(4321, Penalty::Dnf, "R".into());
+    let mut old = serde_json::to_value(&db).unwrap();
+    old.as_object_mut().unwrap().remove("by_event");
+    old["session"] = serde_json::json!("main");
+    old["sessions"] =
+        serde_json::json!([{"id":"main","name":"Practice"},{"id":"spare","name":"Empty"}]);
+    let path = dir.path().join("native-v2.json");
+    let bytes = serde_json::to_vec(&old).unwrap();
+    fs::write(&path, &bytes).unwrap();
+    let store = Store::open(dir.path().into()).unwrap().unwrap();
+    let (mut db, imported) = store.load().unwrap();
+    assert!(imported);
+    assert_eq!(db.by_event.len(), EVENTS.len());
+    assert_eq!(db.active().sessions.len(), 2);
+    assert_eq!(db.by_event["333"].sessions.len(), 1);
+    assert_eq!(db.by_event["fto"].current().name, "Session 1");
+    db.active_mut().sessions[0].name = "Two".into();
+    assert_eq!(db.by_event["333"].current().name, "Practice");
+    db.delete_session(0);
+    store.save(&db).unwrap();
+    let (mut db, imported) = store.load().unwrap();
+    assert!(!imported);
+    assert_eq!(db.active().selected, "spare");
+    db.event = "333".into();
+    assert_eq!(db.active().selected, "main");
+    assert_eq!(db.solves[db.indices()[0]].value(), 3234);
+    assert_eq!(fs::read(path).unwrap(), bytes);
 }

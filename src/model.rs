@@ -1,5 +1,6 @@
 use chrono::{DateTime, Local, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
 
 #[derive(Clone, Copy)]
@@ -126,10 +127,36 @@ pub enum SolveDisplay {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
+pub struct SessionList {
+    pub selected: String,
+    pub sessions: Vec<Session>,
+}
+
+impl Default for SessionList {
+    fn default() -> Self {
+        Self {
+            selected: "main".into(),
+            sessions: vec![Session {
+                id: "main".into(),
+                name: "Session 1".into(),
+            }],
+        }
+    }
+}
+
+impl SessionList {
+    pub fn current(&self) -> &Session {
+        self.sessions
+            .iter()
+            .find(|s| s.id == self.selected)
+            .unwrap()
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Data {
     pub event: String,
-    pub session: String,
-    pub sessions: Vec<Session>,
+    pub by_event: BTreeMap<String, SessionList>,
     pub solves: Vec<Solve>,
     pub theme: String,
     #[serde(default)]
@@ -147,11 +174,10 @@ impl Default for Data {
     fn default() -> Self {
         Data {
             event: "333".into(),
-            session: "main".into(),
-            sessions: vec![Session {
-                id: "main".into(),
-                name: "Session 1".into(),
-            }],
+            by_event: EVENTS
+                .iter()
+                .map(|e| (e.id.to_owned(), SessionList::default()))
+                .collect(),
             solves: vec![],
             theme: "dark".into(),
             accent: None,
@@ -166,17 +192,55 @@ impl Default for Data {
     }
 }
 impl Data {
+    pub fn active(&self) -> &SessionList {
+        &self.by_event[&self.event]
+    }
+    pub fn active_mut(&mut self) -> &mut SessionList {
+        self.by_event.get_mut(&self.event).unwrap()
+    }
+    pub fn is_selected(&self, solve: &Solve) -> bool {
+        self.by_event
+            .get(&solve.event)
+            .is_some_and(|list| list.selected == solve.session)
+    }
     pub fn delete_session(&mut self, index: usize) {
-        let deleted = self.sessions.remove(index);
-        self.solves.retain(|s| s.session != deleted.id);
-        if self.sessions.is_empty() {
-            self.sessions.push(Session {
-                id: id(),
-                name: "Session 1".into(),
-            });
+        let list = self.active_mut();
+        let deleted = list.sessions.remove(index);
+        if list.sessions.is_empty() {
+            *list = SessionList::default();
+        } else if list.selected == deleted.id {
+            list.selected = list.sessions[index.min(list.sessions.len() - 1)].id.clone();
         }
-        if self.session == deleted.id {
-            self.session = self.sessions[index.min(self.sessions.len() - 1)].id.clone();
+        self.solves
+            .retain(|s| s.event != self.event || s.session != deleted.id);
+    }
+
+    pub fn split_sessions(&mut self, sessions: Vec<Session>, selected: &str) {
+        let used: HashSet<_> = self
+            .solves
+            .iter()
+            .map(|s| (s.event.as_str(), s.session.as_str()))
+            .collect();
+        let nonempty: HashSet<_> = self.solves.iter().map(|s| s.session.as_str()).collect();
+        for event in EVENTS {
+            let local: Vec<_> = sessions
+                .iter()
+                .filter(|s| {
+                    used.contains(&(event.id, s.id.as_str()))
+                        || (event.id == self.event && !nonempty.contains(s.id.as_str()))
+                })
+                .cloned()
+                .collect();
+            let list = if local.is_empty() {
+                SessionList::default()
+            } else {
+                let current = local.iter().find(|s| s.id == selected).unwrap_or(&local[0]);
+                SessionList {
+                    selected: current.id.clone(),
+                    sessions: local,
+                }
+            };
+            self.by_event.insert(event.id.into(), list);
         }
     }
     pub fn event(&self) -> EventSpec {
@@ -189,7 +253,7 @@ impl Data {
         self.solves
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.event == self.event && s.session == self.session)
+            .filter(|(_, s)| s.event == self.event && s.session == self.active().selected)
             .map(|(i, _)| i)
             .collect()
     }
@@ -197,7 +261,7 @@ impl Data {
         self.solves.push(Solve {
             id: id(),
             date: Utc::now().timestamp_millis(),
-            session: self.session.clone(),
+            session: self.active().selected.clone(),
             event: self.event.clone(),
             ms,
             penalty,

@@ -37,7 +37,7 @@ Duck Timer runs the [csTimer scramble module](https://github.com/cs0x7f/cstimer/
 
 ![Light mode statistics showing the last 24 solves, averages and personal bests](docs/images/stats.png)
 
-Keep separate sessions for different goals. Review the graph, compare current and best averages, or open a history entry to correct a time or penalty. **History** and **Stats** both support CSV import and export. You can review the number of solves per event before importing.
+Each event has its own sessions and remembers your last selection. Switch from 3×3 to FTO and back to pick up where you left off. Review the graph, compare current and best averages, or open a history entry to correct a time or penalty. **History** and **Stats** both support CSV import and export. Preview the destination session and solve count for each event before importing.
 
 Your sessions and settings live on your computer. The [user guide](docs/guide.md) covers backups, data locations, supported CSV columns, and how averages work.
 

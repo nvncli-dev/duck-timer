@@ -483,13 +483,7 @@ impl App {
     }
     pub fn session_row(&mut self, ui: &mut Ui, area: Rect, timer: bool) {
         let c = self.palette;
-        let name = &self
-            .db
-            .sessions
-            .iter()
-            .find(|s| s.id == self.db.session)
-            .unwrap()
-            .name;
+        let name = &self.db.active().current().name;
         let p = ui.painter().clone();
         let g = p.layout_no_wrap(name.clone(), title(19.), c.text);
         let width = g.size().x.min((area.width() - 172.).min(196.)) + 66.;

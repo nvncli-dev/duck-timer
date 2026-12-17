@@ -104,7 +104,7 @@ impl App {
             .auto_shrink([false, true])
             .id_salt((
                 self.page as u8,
-                self.db.session.clone(),
+                self.db.active().selected.clone(),
                 self.db.event.clone(),
             ))
             .show(&mut child, |ui| {
