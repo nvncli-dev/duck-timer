@@ -1,0 +1,26 @@
+Material Components for Android, Material 3 shapes
+Copyright 2025 The Android Open Source Project
+Apache License 2.0
+https://github.com/material-components/material-components-android/tree/d925edbfdf673e5d4568e4754b831831b574e6cc/lib/java/com/google/android/material/shape/res/drawable
+
+The android:pathData values of these vector drawables are stored as SVG path data
+in material-shapes.json. Duck Timer scales and colors them at render time.
+Source file SHA-256 digests
+
+6f34ed458d4f291b00ec8d4bc42f75b4c00fe5241dabc0b9eea8b356f09d277a  material_shape_cookie_12.xml
+aecd821e3654b6c8f68276941f7bc684603fa40a0248638c6dcf154cc068fcb7  material_shape_diamond.xml
+221ace0c24f4f386224c6a7cb8baf530c44b9c3e5966eec4537014076d082d14  material_shape_clover_4.xml
+39dc71bec1b3541e6ce1efe79a5b2c4dc5bebb11b94dd3556f3ecff29e8babca  material_shape_pill.xml
+eb52f8af09aa534142ed993f67dd91a16998067416f6e708fff31e120ffa371a  material_shape_soft_burst.xml
+0bff766132b3d230acb3573ce2f8f8c0ccaf3b687e49ea538df067d98c1eda4e  material_shape_puffy.xml
+e90206295b0c6df61737892c2b8c66e9c920ad7cb2ccadf4be9cd58c39d07d49  material_shape_circle.xml
+3a8a84ed97b54b0cf7123e8f073b0f8a0c6d28f99c2d72e83dece7b92734c958  material_shape_flower.xml
+125c383c93a24883f654c699b1f785c252eb2852f29d92ecab2a3f93c10e07e7  material_shape_soft_boom.xml
+
+Noto Emoji, Duck (U+1F986)
+Copyright 2013 Google, Inc. All Rights Reserved.
+Apache License 2.0
+https://github.com/googlefonts/noto-emoji/blob/3f09871afd5de7289104b2feb6192f5c196af32a/2D/svg/emoji_u1f986.svg
+The original SVG is bundled as duck.svg. Desktop icons are rasterized from it.
+dada0715179ef9cfc6467993c37509b312ad2c68f0b1e958885e1c2f2dc1c7a1  duck.svg
+

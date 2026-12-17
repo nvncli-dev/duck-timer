@@ -1,0 +1,9 @@
+.tools/
+release/
+target/
+__pycache__/
+
+# Local sessions and exports
+native-v2.json
+native.lock
+duck-timer-*.csv
