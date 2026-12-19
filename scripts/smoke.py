@@ -99,6 +99,20 @@ with tempfile.TemporaryDirectory() as d:
         time.sleep(.3)
         assert state()["solves"][-1]["event"] == "222"
         assert state()["solves"][-1]["ms"] == 8543
+        click(1150,52)
+        click(712,303)
+        assert state()["type_time"]
+        x("key","Escape")
+        time.sleep(.3)
+        count = len(state()["solves"])
+        x("type","99")
+        x("key","Escape")
+        x("type","1235")
+        x("key","BackSpace","4","Return","Return")
+        time.sleep(.5)
+        solves = state()["solves"]
+        assert len(solves) == count + 1 and solves[-1]["ms"] == 12340
+        assert solves[-1]["scramble"] and solves[-1]["event"] == "222"
         print(binary.name, "desktop exercise passed")
     except Exception:
         sp.run(["import","-window","root",str(binary.parent/"failure.png")])

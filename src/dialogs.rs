@@ -87,157 +87,210 @@ impl App {
             ),
         };
         let width = (ctx.screen_rect().width() - 110.).min(if wide { 700. } else { 410. });
-        let response=Modal::new(Id::new(("dialog",heading.as_str())))
+        let response = Modal::new(Id::new(("dialog", heading.as_str())))
             .frame(Frame::NONE.fill(c.card).inner_margin(26).corner_radius(30))
-            .backdrop_color(C::from_black_alpha(155)).show(ctx,|ui|{
-            ui.set_width(width);
-            let area=row(ui,40.);
-            ui.painter().text(area.left_center(),Align2::LEFT_CENTER,heading,title(26.),c.text);
-            if self.art.icon(ui,center(area.right_center()-vec2(18.,0.),38.,38.),"X","Close",c,false,true){
-                self.dialog=None;
-                return
-            }
-            ui.add_space(6.);
-            match dialog{
-                Dialog::Events=>{
-                    let h=((ctx.screen_rect().height()-225.)/6.).clamp(38.,50.);
-                    for events in EVENTS.chunks(3){
-                        let line=row(ui,h);
-                        for (i,&ev) in events.iter().enumerate(){
-                            let w=(width-16.)/3.;
-                            let r=rect(line.left()+i as f32*(w+8.),line.top(),w,h);
-                            let resp=action(ui,r,ev.id,true);
-                            let chosen=self.db.event==ev.id;
-                            let bg=if chosen{c.primary}else if resp.hovered(){c.hover}else{c.high};
-                            ui.painter().rect_filled(r,16,bg);
-                            fit(ui.painter(),r.shrink2(vec2(12.,0.)),ev.name,bold(16.),if chosen{c.on}else{c.text});
-                            if chosen{self.art.draw(ui.painter(),"Check",r.right_center()-vec2(18.,0.),18.,c.on);}
-                            if resp.clicked(){
-                                if !chosen{
-                                    self.db.event=ev.id.into();
-                                    self.change_event(ctx);
+            .backdrop_color(C::from_black_alpha(155))
+            .show(ctx, |ui| {
+                ui.set_width(width);
+                let area = row(ui, 40.);
+                ui.painter().text(
+                    area.left_center(),
+                    Align2::LEFT_CENTER,
+                    heading,
+                    title(26.),
+                    c.text,
+                );
+                if self.art.icon(
+                    ui,
+                    center(area.right_center() - vec2(18., 0.), 38., 38.),
+                    "X",
+                    "Close",
+                    c,
+                    false,
+                    true,
+                ) {
+                    self.dialog = None;
+                    return;
+                }
+                ui.add_space(6.);
+                match dialog {
+                    Dialog::Events => {
+                        let h = ((ctx.screen_rect().height() - 225.) / 6.).clamp(38., 50.);
+                        for events in EVENTS.chunks(3) {
+                            let line = row(ui, h);
+                            for (i, &ev) in events.iter().enumerate() {
+                                let w = (width - 16.) / 3.;
+                                let r = rect(line.left() + i as f32 * (w + 8.), line.top(), w, h);
+                                let resp = action(ui, r, ev.id, true);
+                                let chosen = self.db.event == ev.id;
+                                let bg = if chosen {
+                                    c.primary
+                                } else if resp.hovered() {
+                                    c.hover
+                                } else {
+                                    c.high
+                                };
+                                ui.painter().rect_filled(r, 16, bg);
+                                fit(
+                                    ui.painter(),
+                                    r.shrink2(vec2(12., 0.)),
+                                    ev.name,
+                                    bold(16.),
+                                    if chosen { c.on } else { c.text },
+                                );
+                                if chosen {
+                                    self.art.draw(
+                                        ui.painter(),
+                                        "Check",
+                                        r.right_center() - vec2(18., 0.),
+                                        18.,
+                                        c.on,
+                                    );
                                 }
-                                self.dialog=None;
+                                if resp.clicked() {
+                                    if !chosen {
+                                        self.db.event = ev.id.into();
+                                        self.change_event(ctx);
+                                    }
+                                    self.dialog = None;
+                                }
                             }
                         }
-                    }
-                    ui.horizontal(|ui|{
-                        ui.label("Multi-Blind cubes");
-                        ui.with_layout(Layout::right_to_left(Align::Center),|ui|{
-                            let old=self.db.count;
-                            ComboBox::from_id_salt("count").selected_text(old.to_string()).show_ui(ui,|ui|{
-                                for n in 2..=100{ui.selectable_value(&mut self.db.count,n,n.to_string());}
-                            });
-                            if old!=self.db.count {
-                                self.dirty=true;
-                                if self.db.event=="333mbf"{self.change_event(ctx)}
-                            }
-                        });
-                    });
-                }
-                Dialog::Settings=>{
-                    self.theme_picker(ui);
-                    ui.separator();
-                    for (label,value) in [("Focus mode during solves",self.db.focus),("Scramble diagram",self.db.preview),("Show milliseconds",self.db.digits==3)]{
-                        let area=row(ui,38.);
-                        if switch(ui,area,label,value,true,c){
-                            match label{
-                                "Scramble diagram"=>self.db.preview=!value,
-                                "Show milliseconds"=>self.db.digits=if value{2}else{3},
-                                _=>self.db.focus=!value
-                            }
-                            self.dirty=true;
-                        }
-                    }
-                    ui.label("Time during solves");
-                    let options = [
-                        ("Full time", SolveDisplay::Full),
-                        ("Seconds only", SolveDisplay::Seconds),
-                        ("Hidden (…)", SolveDisplay::Hidden),
-                    ];
-                    let line = row(ui, 38.);
-                    let width = (line.width() - 16.) / 3.;
-                    for (i, (label, mode)) in options.into_iter().enumerate() {
-                        let area = rect(line.left() + i as f32 * (width + 8.), line.top(), width, line.height());
-                        let selected = self.db.solve_display == mode;
-                        if pill(ui, area, label, c, selected) && !selected {
-                            self.db.solve_display = mode;
-                            self.dirty = true;
-                        }
-                    }
-                    ui.add_space(4.);
-                    ui.horizontal(|ui|{
-                        ui.label("Hold to start");
-                        ui.with_layout(Layout::right_to_left(Align::Center),|ui|{
-                            ComboBox::from_id_salt("hold").selected_text(format!("{} ms",self.db.hold)).show_ui(ui,|ui|{
-                                for n in [100,200,300,500,700,1000]{
-                                    if ui.selectable_value(&mut self.db.hold,n,format!("{n} ms")).changed(){self.dirty=true;}
+                        ui.horizontal(|ui| {
+                            ui.label("Multi-Blind cubes");
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let old = self.db.count;
+                                ComboBox::from_id_salt("count")
+                                    .selected_text(old.to_string())
+                                    .show_ui(ui, |ui| {
+                                        for n in 2..=100 {
+                                            ui.selectable_value(
+                                                &mut self.db.count,
+                                                n,
+                                                n.to_string(),
+                                            );
+                                        }
+                                    });
+                                if old != self.db.count {
+                                    self.dirty = true;
+                                    if self.db.event == "333mbf" {
+                                        self.change_event(ctx)
+                                    }
                                 }
                             });
                         });
-                    });
-                    ui.separator();
-                    ScrollArea::vertical().max_height((ctx.screen_rect().height()-505.).clamp(70.,190.)).show(ui, |ui| {
-                    ui.label("Hold Space or press the timer until it turns green, then release. Press any key or tap to stop. Escape cancels an attempt.");
-                    ui.label("With inspection on, tap first. Starting at 15 seconds adds +2. At 17 seconds the result is DNF. Blindfolded and Fewest Moves events skip inspection.");
-                    let version = env!("CARGO_PKG_VERSION");
-                    let display = version.strip_suffix(".0").unwrap_or(version);
-                    ui.label(RichText::new(format!("Duck Timer {display}  ·  Rust  ·  Practice scrambles by csTimer\nSaved on this device")).color(c.muted).font(body(14.)));
-                    });
-                }
-                Dialog::Sessions => self.sessions(ui, ctx),
-                Dialog::RenameSession(index) => self.rename_session(ui, index),
-                Dialog::DeleteSession(index) => self.confirm_session_delete(ui, index),
-                Dialog::Import => self.import_preview(ui, ctx),
-                Dialog::Diagram=>{
-                    if let Some(s)=&self.scramble{
-                        let area=row(ui,ctx.screen_rect().height()*0.45);
-                        picture(ui.painter(),&s.texture,area);
-                        notation(ui,&s.moves,ctx.screen_rect().height()*0.23);
                     }
-                }
-                Dialog::Delete(i)=>{
-                    let r=row(ui,44.);
-                    if pill(ui,rect(r.left(),r.top(),125.,44.),"Cancel",c,false){self.dialog=None}
-                    if action_button(ui,rect(r.right()-225.,r.top(),225.,44.),&format!("Delete {}",time(self.db.solves[i].value(),self.db.digits)),c,true,false){
-                        self.remove(i); self.dialog=None
-                    }
-                }
-                Dialog::Solve(index)=>{
-                    ui.label("Time before penalties");
-                    let enter=input(ui,&mut self.text,"12.345 or 1:02.34",&mut self.request_focus,16);
-                    let ms=parse(&self.text);
-                    if !self.text.is_empty()&&ms.is_none(){ui.colored_label(c.warn,"Enter a positive time in seconds or minutes and seconds.");}
-                    let line=row(ui,42.);
-                    for (i,p) in [Penalty::Ok,Penalty::Plus,Penalty::Dnf].into_iter().enumerate(){
-                        let w=(width-16.)/3.;
-                        if pill(ui,rect(line.left()+i as f32*(w+8.),line.top(),w,42.),p.label(),c,self.penalty==p){self.penalty=p}
-                    }
-                    if let Some(i)=index{
-                        ui.label(RichText::new(self.db.solves[i].local_date()).color(c.muted));
-                        notation(ui,&self.db.solves[i].scramble,ctx.screen_rect().height()*0.21);
-                    }
-                    let area=row(ui,44.);
-                    let left=rect(area.left(),area.top(),125.,44.);
-                    let right=rect(area.right()-198.,area.top(),198.,44.);
-                    if self.confirm{
-                        if pill(ui,left,"Cancel",c,false){self.confirm=false}
-                        if action_button(ui,right,"Delete this solve?",c,true,false){
-                            self.remove(index.unwrap());self.dialog=None;
-                        }
-                    }else{
-                        if index.is_some()&&action_button(ui,left,"Delete",c,true,false){self.confirm=true}
-                        let save=action_button(ui,right,if index.is_some(){"Save changes"}else{"Add time"},c,ms.is_some(),true);
-                        if let Some(ms)=ms.filter(|_|save||enter){
-                            if let Some(i)=index{
-                                self.db.solves[i].ms=ms;self.db.solves[i].penalty=self.penalty;self.refresh();
-                            }else{self.add(ctx,ms,self.penalty)}
-                            self.dialog=None;
+                    Dialog::Settings => self.settings(ui, ctx, width),
+                    Dialog::Sessions => self.sessions(ui, ctx),
+                    Dialog::RenameSession(index) => self.rename_session(ui, index),
+                    Dialog::DeleteSession(index) => self.confirm_session_delete(ui, index),
+                    Dialog::Import => self.import_preview(ui, ctx),
+                    Dialog::Diagram => {
+                        if let Some(s) = &self.scramble {
+                            let area = row(ui, ctx.screen_rect().height() * 0.45);
+                            picture(ui.painter(), &s.texture, area);
+                            notation(ui, &s.moves, ctx.screen_rect().height() * 0.23);
                         }
                     }
+                    Dialog::Delete(i) => {
+                        let r = row(ui, 44.);
+                        if pill(ui, rect(r.left(), r.top(), 125., 44.), "Cancel", c, false) {
+                            self.dialog = None
+                        }
+                        if action_button(
+                            ui,
+                            rect(r.right() - 225., r.top(), 225., 44.),
+                            &format!("Delete {}", time(self.db.solves[i].value(), self.db.digits)),
+                            c,
+                            true,
+                            false,
+                        ) {
+                            self.remove(i);
+                            self.dialog = None
+                        }
+                    }
+                    Dialog::Solve(index) => {
+                        ui.label("Time before penalties");
+                        let enter = input(
+                            ui,
+                            &mut self.text,
+                            "12.345 or 1:02.34",
+                            &mut self.request_focus,
+                            16,
+                        );
+                        let ms = parse(&self.text);
+                        if !self.text.is_empty() && ms.is_none() {
+                            ui.colored_label(
+                                c.warn,
+                                "Enter a positive time in seconds or minutes and seconds.",
+                            );
+                        }
+                        let line = row(ui, 42.);
+                        for (i, p) in [Penalty::Ok, Penalty::Plus, Penalty::Dnf]
+                            .into_iter()
+                            .enumerate()
+                        {
+                            let w = (width - 16.) / 3.;
+                            if pill(
+                                ui,
+                                rect(line.left() + i as f32 * (w + 8.), line.top(), w, 42.),
+                                p.label(),
+                                c,
+                                self.penalty == p,
+                            ) {
+                                self.penalty = p
+                            }
+                        }
+                        if let Some(i) = index {
+                            ui.label(RichText::new(self.db.solves[i].local_date()).color(c.muted));
+                            notation(
+                                ui,
+                                &self.db.solves[i].scramble,
+                                ctx.screen_rect().height() * 0.21,
+                            );
+                        }
+                        let area = row(ui, 44.);
+                        let left = rect(area.left(), area.top(), 125., 44.);
+                        let right = rect(area.right() - 198., area.top(), 198., 44.);
+                        if self.confirm {
+                            if pill(ui, left, "Cancel", c, false) {
+                                self.confirm = false
+                            }
+                            if action_button(ui, right, "Delete this solve?", c, true, false) {
+                                self.remove(index.unwrap());
+                                self.dialog = None;
+                            }
+                        } else {
+                            if index.is_some() && action_button(ui, left, "Delete", c, true, false)
+                            {
+                                self.confirm = true
+                            }
+                            let save = action_button(
+                                ui,
+                                right,
+                                if index.is_some() {
+                                    "Save changes"
+                                } else {
+                                    "Add time"
+                                },
+                                c,
+                                ms.is_some(),
+                                true,
+                            );
+                            if let Some(ms) = ms.filter(|_| save || enter) {
+                                if let Some(i) = index {
+                                    self.db.solves[i].ms = ms;
+                                    self.db.solves[i].penalty = self.penalty;
+                                    self.refresh();
+                                } else {
+                                    self.add(ctx, ms, self.penalty)
+                                }
+                                self.dialog = None;
+                            }
+                        }
+                    }
                 }
-            }
-        });
+            });
         if response.should_close() {
             self.dialog = None;
         }
@@ -245,6 +298,100 @@ impl App {
 }
 
 impl App {
+    fn settings(&mut self, ui: &mut Ui, ctx: &Context, width: f32) {
+        let c = self.palette;
+        if ctx.screen_rect().height() < 680. {
+            ui.spacing_mut().item_spacing.y = 6.;
+        }
+        self.theme_picker(ui);
+        let line = row(ui, 38.);
+        let w = (width - 8.) / 2.;
+        for (i, label) in ["Space / tap", "Type your time"].into_iter().enumerate() {
+            let typed = i == 1;
+            let area = rect(
+                line.left() + i as f32 * (w + 8.),
+                line.top(),
+                w,
+                line.height(),
+            );
+            if pill(ui, area, label, c, self.db.type_time == typed) && self.db.type_time != typed {
+                self.db.type_time = typed;
+                self.draft.clear();
+                self.dirty = true;
+            }
+        }
+        ui.separator();
+        for (label, value) in [
+            ("Focus mode during solves", self.db.focus),
+            ("Scramble diagram", self.db.preview),
+            ("Show milliseconds", self.db.digits == 3),
+        ] {
+            if self.db.type_time && label == "Focus mode during solves" {
+                continue;
+            }
+            let area = row(ui, 38.);
+            if switch(ui, area, label, value, true, c) {
+                match label {
+                    "Scramble diagram" => self.db.preview = !value,
+                    "Show milliseconds" => self.db.digits = if value { 2 } else { 3 },
+                    _ => self.db.focus = !value,
+                }
+                self.dirty = true;
+            }
+        }
+        if !self.db.type_time {
+            ui.label("Time during solves");
+            let options = [
+                ("Full time", SolveDisplay::Full),
+                ("Seconds only", SolveDisplay::Seconds),
+                ("Hidden (…)", SolveDisplay::Hidden),
+            ];
+            let line = row(ui, 38.);
+            let width = (line.width() - 16.) / 3.;
+            for (i, (label, mode)) in options.into_iter().enumerate() {
+                let area = rect(
+                    line.left() + i as f32 * (width + 8.),
+                    line.top(),
+                    width,
+                    line.height(),
+                );
+                let selected = self.db.solve_display == mode;
+                if pill(ui, area, label, c, selected) && !selected {
+                    self.db.solve_display = mode;
+                    self.dirty = true;
+                }
+            }
+            ui.add_space(4.);
+            ui.horizontal(|ui| {
+                ui.label("Hold to start");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ComboBox::from_id_salt("hold")
+                        .selected_text(format!("{} ms", self.db.hold))
+                        .show_ui(ui, |ui| {
+                            for n in [100, 200, 300, 500, 700, 1000] {
+                                if ui
+                                    .selectable_value(&mut self.db.hold, n, format!("{n} ms"))
+                                    .changed()
+                                {
+                                    self.dirty = true;
+                                }
+                            }
+                        });
+                });
+            });
+        }
+        ui.separator();
+        ScrollArea::vertical().max_height((ctx.screen_rect().height()-553.).clamp(46.,190.)).show(ui, |ui| {
+                    if self.db.type_time {
+                        ui.label("Type 1234 for 12.34 seconds, or enter 12.345 or 1:02.34. Press Enter to save, Backspace to correct a digit or Esc to clear.");
+                    } else {
+                    ui.label("Hold Space or press the timer until it turns green, then release. Press any key or tap to stop. Escape cancels an attempt.");
+                    ui.label("With inspection on, tap first. Starting at 15 seconds adds +2. At 17 seconds the result is DNF. Blindfolded and Fewest Moves events skip inspection.");
+                    }
+                    let version = env!("CARGO_PKG_VERSION");
+                    ui.label(RichText::new(format!("Duck Timer {version}  ·  Rust  ·  Practice scrambles by csTimer\nSaved on this device")).color(c.muted).font(body(14.)));
+                    });
+    }
     fn sessions(&mut self, ui: &mut Ui, ctx: &Context) {
         let c = self.palette;
         let mut select = None;
@@ -327,6 +474,7 @@ impl App {
             select = Some(id)
         }
         if let Some(id) = select {
+            self.draft.clear();
             self.db.active_mut().selected = id;
             self.refresh();
             self.last_result = false;
@@ -424,6 +572,7 @@ impl App {
             return false;
         }
         let changed_event = self.db.event != updated.event;
+        self.draft.clear();
         self.db = updated;
         self.last_result = false;
         self.limit = 100;

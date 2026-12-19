@@ -164,6 +164,8 @@ pub struct Data {
     pub digits: usize,
     #[serde(default)]
     pub solve_display: SolveDisplay,
+    #[serde(default)]
+    pub type_time: bool,
     pub hold: u64,
     pub inspection: bool,
     pub count: u32,
@@ -183,6 +185,7 @@ impl Default for Data {
             accent: None,
             digits: 2,
             solve_display: SolveDisplay::default(),
+            type_time: false,
             hold: 300,
             inspection: false,
             count: 5,
@@ -314,6 +317,21 @@ pub fn time(ms: Ms, digits: usize) -> String {
 pub fn opt(ms: Option<Ms>, digits: usize) -> String {
     ms.map_or_else(|| "—".into(), |v| time(v, digits))
 }
+// Bare digits use M:SS.hh. Keep explicit separators for precise entries.
+pub fn typed_display(input: &str) -> String {
+    if input.is_empty() || input.len() > 8 || !input.bytes().all(|b| b.is_ascii_digit()) {
+        return input.to_owned();
+    }
+    let digits = format!("{input:0>3}");
+    let (main, fraction) = digits.split_at(digits.len() - 2);
+    if main.len() > 2 {
+        let (minutes, seconds) = main.split_at(main.len() - 2);
+        format!("{minutes}:{seconds}.{fraction}")
+    } else {
+        format!("{main}.{fraction}")
+    }
+}
+
 pub fn parse(input: &str) -> Option<Ms> {
     fn num(s: &str, limit: usize) -> Option<Ms> {
         if s.len() > limit || !s.bytes().all(|c| c.is_ascii_digit()) {

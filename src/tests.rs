@@ -155,3 +155,29 @@ fn deleting_sessions_preserves_other_events_and_keeps_a_selection() {
     db.event = "333".into();
     assert_eq!(db.indices(), [0]);
 }
+
+#[test]
+fn keyboard_times() {
+    for (input, expected) in [
+        ("1", 10),
+        ("12", 120),
+        ("1234", 12340),
+        ("10234", 62340),
+        ("12.345", 12345),
+        ("1:02.34", 62340),
+        ("12,3", 12300),
+    ] {
+        assert_eq!(parse(&typed_display(input)), Some(expected));
+    }
+    for input in ["", "0", "16000", "12..3", "123456789"] {
+        assert_eq!(parse(&typed_display(input)), None);
+    }
+    assert_eq!(parse("1234"), Some(1234000));
+}
+
+#[test]
+fn old_profiles_keep_space_timing() {
+    let mut profile = serde_json::to_value(Data::default()).unwrap();
+    profile.as_object_mut().unwrap().remove("type_time");
+    assert!(!serde_json::from_value::<Data>(profile).unwrap().type_time);
+}

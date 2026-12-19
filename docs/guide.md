@@ -1,5 +1,13 @@
 # Duck Timer user guide
 
+## Choose how to enter times
+
+Open **Settings** and pick **Space / tap** to use the built-in timer or **Type your time** to enter results from another timer. Duck Timer remembers your choice.
+
+In typing mode, start typing on the timer screen. Enter `1234` for 12.34 seconds or `10234` for 1:02.34. You can also type the time exactly as shown on your timer, like `12.345` or `1:02.34`. Use **Backspace** to fix a digit or **Esc** to clear the entry.
+
+Press **Enter** to save the result with the current scramble and get the next one. Space, tapping the timer and inspection are off in this mode.
+
 ## Start and stop the timer
 
 Click the puzzle button to choose an event. For Multi-Blind, set the number of cubes at the bottom of the list. Click the scramble diagram if you want a larger view.

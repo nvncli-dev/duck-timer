@@ -57,6 +57,7 @@ struct App {
     origin: Instant,
     phase: Phase,
     last_result: bool,
+    draft: String,
     awake: Sender<bool>,
     timer_area: Rect,
     workers: HashMap<u8, engine::Worker>,
@@ -152,6 +153,7 @@ impl App {
             origin: Instant::now(),
             phase: Phase::Idle,
             last_result: false,
+            draft: String::new(),
             awake: awake_thread(),
             timer_area: Rect::NOTHING,
             workers: HashMap::new(),
@@ -220,6 +222,7 @@ impl App {
             .request(self.db.event(), self.db.count);
     }
     fn change_event(&mut self, ctx: &Context) {
+        self.draft.clear();
         self.scramble = None;
         self.next = None;
         self.last_result = false;
@@ -231,6 +234,7 @@ impl App {
     }
     fn advance(&mut self, ctx: &Context) {
         self.waiting_since = Instant::now();
+        self.draft.clear();
         self.scramble = self.next.take();
         self.generation += 1;
         if self.scramble.is_some() || self.error.take().is_some() {
@@ -283,8 +287,53 @@ impl App {
             .map(|i| self.db.solves[i].penalty)
             .unwrap_or(Penalty::Ok);
     }
+    fn typed_inputs(&mut self, ctx: &Context) {
+        for event in ctx.input(|i| i.events.clone()) {
+            match event {
+                Event::Text(s) | Event::Paste(s) => {
+                    let s = s.trim();
+                    if self.draft.len() + s.len() <= 12
+                        && s.bytes().all(|b| b.is_ascii_digit() || b".,:".contains(&b))
+                    {
+                        self.draft.push_str(s);
+                    } else {
+                        self.notify("Use digits, a decimal point or a colon.");
+                    }
+                }
+                Event::Key {
+                    key,
+                    pressed: true,
+                    repeat,
+                    ..
+                } => match key {
+                    Key::Backspace => {
+                        self.draft.pop();
+                    }
+                    Key::Escape if self.draft.is_empty() => {
+                        ctx.send_viewport_cmd(ViewportCommand::Fullscreen(false))
+                    }
+                    Key::Escape => self.draft.clear(),
+                    Key::Enter if !repeat && !self.draft.is_empty() => {
+                        if self.scramble.is_none() {
+                            self.notify("Wait for the scramble, then press Enter again.");
+                        } else if let Some(ms) = parse(&typed_display(&self.draft)) {
+                            self.add(ctx, ms, Penalty::Ok);
+                        } else {
+                            self.notify("Enter a positive time like 12.34 or 1:02.34.");
+                        }
+                    }
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+    }
     fn inputs(&mut self, ctx: &Context) {
         if self.dialog.is_some() || self.page != Page::Timer {
+            return;
+        }
+        if self.db.type_time {
+            self.typed_inputs(ctx);
             return;
         }
         let active = self.phase.active();

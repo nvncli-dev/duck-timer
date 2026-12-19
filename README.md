@@ -2,7 +2,7 @@
   <img src="docs/images/duck.png" alt="" width="84">
   <h1>Duck Timer</h1>
   <p>A speedcubing timer for Windows and Linux. It works offline and saves your solves on your computer.</p>
-  <p><a href="https://github.com/nvncli-dev/duck-timer/releases/latest"><strong>Download Duck Timer</strong></a> · <a href="docs/guide.md">User guide</a> · <a href="CONTRIBUTING.md">Build from source</a></p>
+  <p><a href="https://github.com/nvncli-dev/duck-timer/releases/latest"><strong>Download Duck Timer</strong></a> · <a href="docs/guide.md">User guide</a> · <a href="docs/changelog.md">What’s new</a> · <a href="CONTRIBUTING.md">Build from source</a></p>
 </div>
 
 ![Duck Timer in dark mode with a 3×3 scramble, puzzle diagram and session averages](docs/images/timer.png)
@@ -23,6 +23,8 @@ You can also find both downloads on the [Releases page](https://github.com/nvncl
 Duck Timer covers all 17 WCA events plus Face-Turning Octahedron (FTO). For Multi-Blind, you can choose how many cubes to scramble. For both Multi-Blind and Fewest Moves, the timer records how long you practice without calculating a competition score.
 
 The [csTimer scramble module](https://github.com/cs0x7f/cstimer/tree/master/npm_export) runs on your computer. The first scramble for some puzzles can take a few seconds. Duck Timer gets the next one ready while you solve.
+
+Use **Space** or tap the timer to time a solve. If you use a separate timer, choose **Settings → Type your time**. Type `1234` for 12.34 seconds and press **Enter** to save it.
 
 In **Settings**, pick a color and choose what you see during a solve. You can show the full time, just the seconds, or three dots. The sun and moon button switches between light and dark mode.
 

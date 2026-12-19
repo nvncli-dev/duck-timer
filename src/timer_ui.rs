@@ -310,20 +310,23 @@ impl App {
         let phase = self.phase;
         let now = self.origin.elapsed();
         let ready = phase.ready(now, self.db.hold);
-        let last = if self.last_result && !phase.active() {
+        let last = if self.last_result && self.draft.is_empty() && !phase.active() {
             self.stats.rows.last().copied()
         } else {
             None
         };
-        let shown = last
-            .map(|i| time(self.db.solves[i].value(), self.db.digits))
-            .unwrap_or_else(|| phase.display(now, self.db.digits, self.db.solve_display));
+        let shown = if !self.draft.is_empty() {
+            typed_display(&self.draft)
+        } else {
+            last.map(|i| time(self.db.solves[i].value(), self.db.digits))
+                .unwrap_or_else(|| phase.display(now, self.db.digits, self.db.solve_display))
+        };
         let p = ui.painter().clone();
         if !phase.active() && shown.len() < 6 {
             self.art.decoration(&p, area, c)
         }
         self.timer_area = area;
-        if shown == "..." {
+        if shown == "..." && !self.db.type_time {
             let radius = area.height().min(area.width()) * 0.045;
             for offset in [-3.5, 0., 3.5] {
                 p.circle_filled(area.center() + vec2(offset * radius, 0.), radius, c.digit);
@@ -402,6 +405,10 @@ impl App {
         );
         let hint = match phase {
             Phase::Idle if self.scramble.is_none() => "Waiting for scramble",
+            Phase::Idle if self.db.type_time && self.draft.is_empty() => {
+                "Type your time  ·  1234 = 12.34  ·  Enter to save"
+            }
+            Phase::Idle if self.db.type_time => "Enter to save  ·  Esc to clear",
             Phase::Idle => "",
             Phase::Prepare(_) => "Release for inspection",
             Phase::Inspection(_) => "Hold Space to start",
@@ -533,8 +540,8 @@ impl App {
                 ui,
                 toggle,
                 "Inspection",
-                self.db.inspection(),
-                self.db.event().inspection(),
+                !self.db.type_time && self.db.inspection(),
+                !self.db.type_time && self.db.event().inspection(),
                 c,
             ) {
                 self.db.inspection = !self.db.inspection;
