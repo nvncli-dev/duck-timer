@@ -92,13 +92,3 @@ Duck Timer keeps your times, scrambles, named sessions and settings in a file ca
 **To restore a backup**, close Duck Timer. Keep a copy of the current file in case you want to go back, then replace it with your backup.
 
 If you want a separate profile for testing, set `DUCK_TIMER_HOME` to a different folder before starting Duck Timer.
-
-## Upgrade from an older version
-
-Close the old version before opening the new one. On the first launch, if you have an older `native-v2.json` profile, Duck Timer copies your data into the new format and keeps the old file as a backup.
-
-- If you used one session for several events, each event gets its own session with just its solves.
-- Empty sessions stay with the event you had selected when you upgraded.
-- Events with no sessions start with **Session 1**.
-
-If neither native profile exists, Duck Timer looks for a profile from the old Electron app. If it finds one, it reads a temporary copy and leaves the original alone. After that, changes in one version won't affect the other.

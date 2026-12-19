@@ -29,7 +29,7 @@ cargo test --release --locked
 
 The tests check scramble generation for all 18 events. Use release mode so the solvers run at full speed.
 
-If you changed the timer, try starting and stopping with both **Space** and the mouse. Check that you can cancel a solve and start one with inspection on. If you changed how profiles work, try opening a copy of an older profile.
+If you changed the timer, try starting and stopping with both **Space** and the mouse. Check that you can cancel a solve and start one with inspection on. If you changed how profiles work, try opening a copy of a saved profile.
 
 ### Test the desktop app on Linux
 
