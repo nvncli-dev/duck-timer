@@ -37,7 +37,7 @@ fn valid(db: Data) -> io::Result<Data> {
     Ok(db)
 }
 
-// Read shared sessions from Duck Timer 1.0 and Electron profiles.
+// Read shared sessions from older native and Electron profiles.
 fn read_profile(mut value: serde_json::Value) -> io::Result<Data> {
     if value.get("by_event").is_some() {
         return valid(serde_json::from_value(value)?);

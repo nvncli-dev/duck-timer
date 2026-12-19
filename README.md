@@ -2,19 +2,19 @@
   <img src="docs/images/duck.png" alt="" width="84">
   <h1>Duck Timer</h1>
   <p>An offline speedcubing timer for Windows and Linux, built in Rust.</p>
-  <p><a href="https://github.com/Jasiolib/duck-timer/releases/latest"><strong>Download Duck Timer</strong></a> · <a href="docs/guide.md">User guide</a> · <a href="CONTRIBUTING.md">Build from source</a></p>
+  <p><a href="https://github.com/nvncli-dev/duck-timer/releases/latest"><strong>Download Duck Timer</strong></a> · <a href="docs/guide.md">User guide</a> · <a href="CONTRIBUTING.md">Build from source</a></p>
 </div>
 
 ![Duck Timer in dark mode with a 3×3 scramble, puzzle diagram and session averages](docs/images/timer.png)
 
 ## Start a session
 
-Download the archive for your platform from [Releases](https://github.com/Jasiolib/duck-timer/releases/latest) and extract it.
+Download the archive for your platform from [Releases](https://github.com/nvncli-dev/duck-timer/releases/latest) and extract it.
 
 | Platform | Archive | Launch |
 | --- | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/Jasiolib/duck-timer/releases/latest/download/Duck-Timer-Windows-x64.zip) | Open **Duck Timer.exe** inside the extracted folder. |
-| Linux x64 | [Linux tarball](https://github.com/Jasiolib/duck-timer/releases/latest/download/Duck-Timer-Linux-x64.tar.gz) | Run `./"Duck Timer"` from the extracted folder. |
+| Windows x64 | [Windows ZIP](https://github.com/nvncli-dev/duck-timer/releases/latest/download/Duck-Timer-Windows-x64.zip) | Open **Duck Timer.exe** inside the extracted folder. |
+| Linux x64 | [Linux tarball](https://github.com/nvncli-dev/duck-timer/releases/latest/download/Duck-Timer-Linux-x64.tar.gz) | Run `./"Duck Timer"` from the extracted folder. |
 
 Choose a puzzle and follow the scramble. Click the diagram to enlarge it.
 

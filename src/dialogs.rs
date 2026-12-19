@@ -180,7 +180,9 @@ impl App {
                     ScrollArea::vertical().max_height((ctx.screen_rect().height()-505.).clamp(70.,190.)).show(ui, |ui| {
                     ui.label("Hold Space or press the timer until it turns green, then release. Press any key or tap to stop. Escape cancels an attempt.");
                     ui.label("With inspection on, tap first. Starting at 15 seconds adds +2. At 17 seconds the result is DNF. Blindfolded and Fewest Moves events skip inspection.");
-                    ui.label(RichText::new(concat!("Duck Timer ", env!("CARGO_PKG_VERSION"), "  ·  Rust  ·  Practice scrambles by csTimer\nSaved on this device")).color(c.muted).font(body(14.)));
+                    let version = env!("CARGO_PKG_VERSION");
+                    let display = version.strip_suffix(".0").unwrap_or(version);
+                    ui.label(RichText::new(format!("Duck Timer {display}  ·  Rust  ·  Practice scrambles by csTimer\nSaved on this device")).color(c.muted).font(body(14.)));
                     });
                 }
                 Dialog::Sessions => self.sessions(ui, ctx),

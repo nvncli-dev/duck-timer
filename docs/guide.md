@@ -14,7 +14,7 @@
 
 ## Storage and upgrades
 
-Close the previous version before switching. Version 1.1 copies your 1.0 data from `native-v2.json` on first launch, keeping that file as a backup. A shared session becomes an independent session in each event where it has solves. Empty sessions stay with the event selected at upgrade. Events with no sessions start with Session 1. If neither native profile exists, Duck Timer reads a temporary copy of the previous Duck Timer profile if available. The original Electron storage is left untouched. Later changes are independent. If the original is on another machine, its history does not transfer with the app.
+Close the previous version before switching. Duck Timer copies older profiles from `native-v2.json` on first launch, keeping that file as a backup. A shared session becomes an independent session in each event where it has solves. Empty sessions stay with the event selected at upgrade. Events with no sessions start with Session 1. If neither native profile exists, Duck Timer reads a temporary copy of the previous Duck Timer profile if available. The original Electron storage is left untouched. Later changes are independent. If the original is on another machine, its history does not transfer with the app.
 
 Native data is stored in `native-v3.json` inside the Duck Timer directory under the user's configuration directory (normally `~/.config/Duck Timer` on Linux and `%APPDATA%\Duck Timer` on Windows). CSV exports go to Downloads and use a numbered suffix when needed. To use a separate profile for testing, set `DUCK_TIMER_HOME`.
 
