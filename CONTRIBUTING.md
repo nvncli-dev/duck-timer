@@ -1,34 +1,49 @@
 # Working on Duck Timer
 
-Use stable Rust with the 2024 edition and a C compiler. Linux builds need a linker, pkg-config, and the development libraries for the desktop and graphics stack. On Windows, use the MSVC Rust toolchain with the Visual Studio C++ build tools and Windows SDK.
+## Build and run the app
 
-## Build and run
+Install stable Rust with support for the 2024 edition and a C compiler.
+
+- **Linux** — You'll also need a linker, `pkg-config` and the development libraries for your desktop and graphics system.
+- **Windows** — Use the MSVC Rust toolchain. Install the Visual Studio C++ Build Tools and the Windows SDK.
+
+Open a terminal in the project folder. The first command builds Duck Timer. The second runs it.
 
 ```sh
 cargo build --release --locked
 cargo run --release --locked
 ```
 
-Set `DUCK_TIMER_HOME` to an empty directory to work with disposable data. On Linux, for example, run `DUCK_TIMER_HOME="$(mktemp -d)" cargo run --release --locked`.
+If you want to try changes without touching your solves, set `DUCK_TIMER_HOME` to an empty folder before you run the app. On Linux, this command creates a temporary folder for you.
 
-## Check a change
+```sh
+DUCK_TIMER_HOME="$(mktemp -d)" cargo run --release --locked
+```
+
+## Check your changes
 
 ```sh
 cargo fmt --check
 cargo test --release --locked
 ```
 
-The generator checks include all 18 events. Use release mode for the scramble solvers. For a Linux desktop smoke test, install Python 3, Xvfb, xauth, xdotool and ImageMagick, then run in an isolated display.
+The tests check scramble generation for all 18 events. Use release mode so the solvers run at full speed.
+
+If you changed the timer, try starting and stopping with both **Space** and the mouse. Check that you can cancel a solve and start one with inspection on. If you changed how profiles work, try opening a copy of an older profile.
+
+### Test the desktop app on Linux
+
+The smoke test clicks through the app in a separate virtual display. Install Python 3, Xvfb, xauth, xdotool and ImageMagick. Build the app first, then run this command.
 
 ```sh
 DUCK_ISOLATED_DISPLAY=1 xvfb-run -a -s '-screen 0 1450x1000x24' python3 scripts/smoke.py target/release/duck-timer
 ```
 
-Pass a Windows executable to the same script to run it with Wine. For changes to the timer, also check both Space and pointer input, cancellation, and inspection. For profile changes, try opening a copy of an earlier profile.
+To test the Windows build with Wine, replace `target/release/duck-timer` with the path to the `.exe` file. Put the path in quotes if it contains spaces.
 
-## Package both platforms
+## Package the Windows and Linux builds
 
-From Linux x64 with Python 3 and MinGW-w64 (including windres) on PATH, run the following in a fresh checkout.
+Start with a fresh checkout on Linux x64. Install Python 3 and MinGW-w64. Make sure the MinGW-w64 tools, including `windres`, are on your `PATH`.
 
 ```sh
 rustup target add x86_64-pc-windows-gnu
@@ -36,10 +51,31 @@ python3 scripts/package.py
 (cd release && sha256sum -c SHA256SUMS)
 ```
 
-The script creates a Windows ZIP, Linux tarball, source archive and checksums. Set `DUCK_OUTPUT` to a new directory for each subsequent build. Keep generated packages and local profiles out of Git.
+The script puts the Windows ZIP, Linux tarball, source archive and checksums in `release/`. The last command checks the three archives against those checksums.
 
-## Scramble engine
+For the next build, choose a new folder so you can keep the previous files.
 
-The bundled [csTimer module](https://github.com/cs0x7f/cstimer/tree/master/npm_export) 0.1.5 runs in an embedded QuickJS context on a background Rust thread, using the WCA event generators and random-state FTO. It draws a diagram from the exact sequence shown. These are practice scrambles. The [WCA requires TNoodle](https://www.worldcubeassociation.org/regulations/scrambles) for official competitions.
+```sh
+DUCK_OUTPUT=target/packages python3 scripts/package.py
+(cd target/packages && sha256sum -c SHA256SUMS)
+```
 
-A second scramble is generated in advance. The first FTO, 4×4 or Multi-Blind request can take several seconds. The 4×4 solver reads precomputed move and pruning tables. Regenerate those files and check six fixed-seed scrambles against the original with `node scripts/tables.cjs`. Node is only needed for that optional maintenance step.
+Keep generated packages and local profiles out of Git.
+
+## How Duck Timer generates scrambles
+
+Duck Timer includes version 0.1.5 of the [csTimer module](https://github.com/cs0x7f/cstimer/tree/master/npm_export). A Rust background thread runs it in QuickJS. It uses csTimer's generators for the WCA events and picks a random state for FTO. The diagram comes from the same moves you see on screen.
+
+These scrambles are for practice. The [WCA requires TNoodle](https://www.worldcubeassociation.org/regulations/scrambles) for official competitions.
+
+The first scramble for FTO, 4×4 or Multi-Blind can take several seconds. While you solve, Duck Timer prepares the next scramble.
+
+### Rebuild the 4×4 tables
+
+The 4×4 solver uses precomputed move and pruning tables. If you need to rebuild them, run this command.
+
+```sh
+node scripts/tables.cjs
+```
+
+The script also checks six scrambles against the original generator. It uses fixed seeds so both generators start with the same inputs. This optional step is the only one that needs Node.js.
