@@ -14,16 +14,6 @@
 
 You can also find both downloads on the [Releases page](https://github.com/nvncli-dev/duck-timer/releases/latest).
 
-## Time your first solve
-
-Click the puzzle button to pick an event. Follow the scramble at the top of the timer. Click the diagram for a closer look.
-
-1. Hold **Space** or press and hold the timer until the digits turn green.
-2. Let go to start solving.
-3. Press any key or tap the timer to stop. You can add **+2** or mark the solve **DNF** (did not finish) afterwards.
-
-To cancel a solve, press **Esc** while the timer is running. If you turn on inspection, tap and release first to start the countdown. Then start your solve as usual.
-
 ## Choose a puzzle and set up the timer
 
 | Events | Settings |
